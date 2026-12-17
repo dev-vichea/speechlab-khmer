@@ -4,17 +4,15 @@ from __future__ import annotations
 
 import logging
 from threading import Lock
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import torch
 
-# These imports come from the `vibevoice` package, installed from
-# https://github.com/vibevoice-community/VibeVoice (the community fork of
-# Microsoft's now-removed VibeVoice repo).
-from vibevoice.modular.modeling_vibevoice_inference import (
-    VibeVoiceForConditionalGenerationInference,
-)
-from vibevoice.processor.vibevoice_processor import VibeVoiceProcessor
+if TYPE_CHECKING:
+    from vibevoice.modular.modeling_vibevoice_inference import (
+        VibeVoiceForConditionalGenerationInference,
+    )
+    from vibevoice.processor.vibevoice_processor import VibeVoiceProcessor
 
 from .device import resolve_device
 
@@ -98,6 +96,12 @@ class ModelManager:
             if self.is_loaded:
                 log.info("Model already loaded; skipping.")
                 return
+
+            # Khmer-only installs do not need VibeVoice at server startup.
+            from vibevoice.modular.modeling_vibevoice_inference import (
+                VibeVoiceForConditionalGenerationInference,
+            )
+            from vibevoice.processor.vibevoice_processor import VibeVoiceProcessor
 
             log.info("Loading processor from %s …", self._model_id)
             self._processor = VibeVoiceProcessor.from_pretrained(self._model_id)

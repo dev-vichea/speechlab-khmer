@@ -20,10 +20,10 @@ import type {
   VoxcpmModelPathResponse,
 } from "@/types/models";
 
-const API_BASE =
+export const API_BASE =
   (import.meta.env.VITE_API_BASE as string | undefined) ?? "/api";
 
-async function jsonOrThrow<T>(res: Response): Promise<T> {
+export async function jsonOrThrow<T>(res: Response): Promise<T> {
   if (!res.ok) {
     let detail = res.statusText;
     try {

@@ -2,6 +2,8 @@
 
 # SpeechLab — AI Voice Studio (Khmer)
 
+**[Apple Silicon setup and copyable Codex prompt](SETUP.md)** · This edition includes a local Khmer Voice Library with six original voices, previews, custom imports, voice design and delivery controls. For Khmer TTS on a 16 GB Mac, start with this guide.
+
 <img alt="SpeechLab UI screenshot" src="frontend/public/SpeechLab.png" />
 
 A fully-offline, local web studio for **multiple open-source TTS and speech-to-text

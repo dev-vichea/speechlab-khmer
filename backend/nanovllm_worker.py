@@ -301,6 +301,10 @@ class _Worker:
         # Load on the event-loop thread: generation runs there too (see
         # ReferenceBackend — CUDA graphs from torch.compile are per-thread).
         model = load_reference_model(model_id, device, _log)
+        if device == "mps":
+            # Release temporary allocations from conversion before the first take.
+            import torch
+            torch.mps.empty_cache()
         self._backend = ReferenceBackend(model, device=device, inference_timesteps=self._inference_timesteps)
         self._sample_rate = self._backend.sample_rate
         self._chunk_cap = None
@@ -392,6 +396,9 @@ class _Worker:
             )
         except Exception as exc:  # noqa: BLE001
             return {"ok": False, "error": f"generate failed: {exc}"}
+        if getattr(self._backend, "device", None) == "mps":
+            import torch
+            torch.mps.empty_cache()
         inference_ms = int((time.perf_counter() - t0) * 1000)
 
         try:

@@ -274,6 +274,8 @@ class SynthService:
             # Fold the optional knobs into the voice field with a stable
             # delimiter so different knob combos don't share a cache slot.
             extra = ""
+            if target_name == "nanovllm_km" and req.seed is not None:
+                extra += f"|seed={req.seed}"
             if effective_cfg_weight is not None:
                 extra += f"|cw={effective_cfg_weight:.3f}"
             if effective_exaggeration is not None:

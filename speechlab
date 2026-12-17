@@ -1,0 +1,46 @@
+#!/bin/zsh
+set -eu
+cd "${0:A:h}"
+label=local.speechlab.khmer
+domain="gui/$(id -u)"
+job="$domain/$label"
+plist="$PWD/$label.plist"
+url="http://127.0.0.1:8880"
+registered() { launchctl print "$job" >/dev/null 2>&1; }
+healthy() { curl --noproxy '*' -sf --max-time 2 "$url/api/health" >/dev/null; }
+case "${1:-start}" in
+  start)
+    if registered && ! healthy; then
+      if ! launchctl print "$job" | grep -q 'state = running'; then launchctl bootout "$job"; fi
+    fi
+    if ! registered; then
+      if /usr/sbin/lsof -nP -iTCP:8880 -sTCP:LISTEN >/dev/null; then
+        echo "Port 8880 is already in use. No changes made." >&2; exit 1
+      fi
+      launchctl bootstrap "$domain" "$plist"
+    fi
+    for i in {1..100}; do
+      if healthy; then
+        echo "SpeechLab is at $url. VoxCPM2 may still be loading."
+        if [[ "${2:-}" != --no-open ]]; then open "$url/"; fi
+        exit 0
+      fi
+      sleep 1
+    done
+    tail -n 20 "$PWD/khmer-tests/server.log" >&2
+    exit 1
+    ;;
+  stop)
+    if registered; then launchctl bootout "$job"; fi
+    for i in {1..30}; do
+      if ! registered; then echo "SpeechLab stopped."; exit 0; fi
+      sleep 1
+    done
+    echo "SpeechLab is still shutting down." >&2
+    exit 1
+    ;;
+  status)
+    if registered; then curl --noproxy '*' -fsS --max-time 5 "$url/api/health"; echo; else echo "SpeechLab is stopped."; fi
+    ;;
+  *) echo "Usage: ~/SpeechLab/speechlab start|stop|status"; exit 2 ;;
+esac

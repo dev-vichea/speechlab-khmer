@@ -129,6 +129,7 @@ class NanoVllmKhmerEngine(Engine):
             env["HUGGINGFACE_HUB_CACHE"] = str(models_dir / "hub")
             env.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
             log.info("Spawning nanovllm worker: %s %s", self._worker_python, self._worker_script)
+            self._resolved = {}  # A new process must acknowledge the load first.
             self._proc = subprocess.Popen(
                 [str(self._worker_python), str(self._worker_script)],
                 stdin=subprocess.PIPE,
@@ -195,7 +196,7 @@ class NanoVllmKhmerEngine(Engine):
         self._kill()
 
     def is_loaded(self) -> bool:
-        return self._proc is not None and self._proc.poll() is None
+        return bool(self._resolved) and self._proc is not None and self._proc.poll() is None
 
     def installed(self) -> bool:
         return self._ready_marker().is_file()
@@ -211,6 +212,9 @@ class NanoVllmKhmerEngine(Engine):
     def engine_info(self) -> dict[str, Any]:
         backend = self._resolved.get("backend")
         device = self._resolved.get("device") or self._device_request
+        dtype = "bfloat16" if device == "cuda" else "float32"
+        if device == "mps":
+            dtype = os.environ.get("VOXCPM_MPS_DTYPE", "").strip().lower() or dtype
         return {
             "model_id": self._model_id,
             "device": device,
@@ -218,7 +222,7 @@ class NanoVllmKhmerEngine(Engine):
             "profile": self._resolved.get("profile"),
             "fallback_reason": self._resolved.get("fallback_reason"),
             "hardware": self._resolved.get("hardware"),
-            "dtype": "float32" if device in ("mps", "cpu") else "bfloat16",
+            "dtype": dtype,
             "attn_implementation": "flash_attention_2" if backend == "nanovllm" else "sdpa",
         }
 

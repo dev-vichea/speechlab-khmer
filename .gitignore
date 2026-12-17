@@ -36,3 +36,12 @@ Thumbs.db
 .idea/
 .vscode/
 *.swp
+
+# Private local voice-library work, backups and listening exports
+/library-work/
+/Khmer-Voice-Samples/
+/Khmer-Voice-Samples.zip
+/khmer-tests/
+/local.speechlab.khmer.plist
+/Khmer-TTS.md
+/Khmer-Voice-Library.md

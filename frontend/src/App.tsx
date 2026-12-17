@@ -13,6 +13,7 @@ import { MiddleToolbar } from "@/components/MiddleToolbar";
 import { ModeChooser } from "@/components/ModeChooser";
 import { TranscribeEditor } from "@/components/TranscribeEditor";
 import { DubEditor } from "@/components/DubEditor";
+import { KhmerLibrary } from "@/components/KhmerLibrary";
 import { TtsEditor } from "@/components/TtsEditor";
 import { InlinePlayer } from "@/components/InlinePlayer";
 import { BrandFooter } from "@/components/BrandFooter";
@@ -139,6 +140,7 @@ export default function App() {
     refresh: refreshEngines,
   } = useEngine();
   const activeEngineInfo = engines.find((e) => e.name === activeEngine) ?? null;
+  const [khmerView, setKhmerView] = useState(() => localStorage.getItem("speechlab.khmer.view") !== "classic");
   const supportsVoiceModes = activeEngineInfo?.supports_voice_modes ?? false;
   const supportsStylePrompt = activeEngineInfo?.supports_style_prompt ?? false;
   const supportsVoiceCloning = activeEngineInfo?.supports_voice_cloning ?? true;
@@ -869,6 +871,7 @@ export default function App() {
       }).length,
     [project.segments, project.audioCache, project.speakers, supportsVoiceModes, supportsStylePrompt, activeEngine, quality, qwenGenSig],
   );
+  const showKhmer = activeEngine === "nanovllm_km" && pm.mode === "tts" && khmerView;
   const busy = isPlayingAll || isExporting || generatingId !== null;
 
   // ---- loading state ----
@@ -928,6 +931,7 @@ export default function App() {
         onToggleMonitor={setMonitorOpen}
         onOpenCredits={() => setCreditsOpen(true)}
         version={config?.version}
+        libraryVisible={showKhmer}
         voices={displayedVoices}
         onUploadVoice={uploadVoice}
         onRemoveVoice={removeVoice}
@@ -1018,7 +1022,17 @@ export default function App() {
                 {toast.text}
               </div>
             )}
-            <TtsEditor
+            {activeEngine === "nanovllm_km" && (
+              <nav className={`kl-switch ${isDark ? "kl-dark" : ""}`} aria-label="Text-to-Voice editor">
+                {[true,false].map(open => <button key={String(open)} disabled={busy || !!playingId} aria-pressed={khmerView === open}
+                  onClick={() => {setKhmerView(open); localStorage.setItem("speechlab.khmer.view",open ? "library" : "classic");}}>
+                  {open ? "Khmer Voice Library" : "Classic editor"}
+                </button>)}
+              </nav>
+            )}
+            {showKhmer ? <KhmerLibrary dark={isDark} text={pm.tts.text} onText={pm.setTtsText}
+              onBusy={running => setGeneratingId(running ? "__khmer_library__" : null)}
+              onTake={value => setTtsHistory(addTtsText(value))} /> : <TtsEditor
               isDark={isDark}
               text={pm.tts.text}
               onTextChange={pm.setTtsText}
@@ -1048,7 +1062,7 @@ export default function App() {
                 clearTtsHistory();
                 setTtsHistory([]);
               }}
-            />
+            />}
           </div>
         ) : (
           <div className="flex-1 overflow-y-auto px-6 py-4">
@@ -1154,7 +1168,7 @@ export default function App() {
       </main>
       </div>
 
-      <SynthProgressPanel isDark={isDark} enabled={busy} engine={activeEngine} />
+      <SynthProgressPanel isDark={isDark} enabled={busy && !showKhmer} engine={activeEngine} />
 
       <SystemMonitorWidget
         isDark={isDark}

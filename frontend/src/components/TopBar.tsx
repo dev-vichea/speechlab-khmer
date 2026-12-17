@@ -34,6 +34,7 @@ interface Props {
   onOpenCredits: () => void;
   version?: string | null;
 
+  libraryVisible?: boolean;
   // Voice picker (top-right popover)
   voices: Voice[];
   onUploadVoice: (file: File, meta: VoiceMetadata) => Promise<unknown>;
@@ -79,6 +80,7 @@ export function TopBar({
   onToggleMonitor,
   onOpenCredits,
   version,
+  libraryVisible,
   voices,
   onUploadVoice,
   onRemoveVoice,
@@ -128,7 +130,7 @@ export function TopBar({
       {/* Right cluster: backend status + toggles */}
       <div className="flex items-center gap-1.5 shrink-0">
         {/* Voice picker */}
-        {(mode === "tts" || mode === "dub") && (
+        {!libraryVisible && (mode === "tts" || mode === "dub") && (
           <button
             type="button"
             onClick={() => setVoiceOpen((o) => !o)}

@@ -52,7 +52,7 @@ def model_downloaded(repo_id: str) -> bool:
     local = Path(repo_id)
     if local.is_dir():
         resolved = resolve_model_dir(local)
-        return any(resolved.rglob(f"*{ext}") for ext in _WEIGHT_EXTS)
+        return any(f.is_file() for ext in _WEIGHT_EXTS for f in resolved.rglob(f"*{ext}"))
     try:
         # Imported lazily so this module is import-safe before the HF cache
         # dir is configured (see backend/core/hf_paths.py).

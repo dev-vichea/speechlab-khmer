@@ -332,6 +332,12 @@ class VoiceRegistry:
     def get(self, voice_id: str) -> Path:
         if not voice_id:
             raise VoiceNotFound("empty voice id")
+        # Immutable library anchors have a private, unique file name for the synthesis cache.
+        if re.fullmatch(r"kmv-[0-9a-f]{16}", voice_id):
+            path = self.uploads_dir / "khmer-library" / voice_id / f"{voice_id}.wav"
+            if path.is_file():
+                return path
+            raise VoiceNotFound("Khmer reference not found")
         # Search by filename stem across all supported audio formats.
         # Built-in first, then uploads.
         for ext in (".wav", ".mp3", ".flac", ".ogg"):

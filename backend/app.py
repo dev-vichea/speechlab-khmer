@@ -40,6 +40,8 @@ from .api.stream import router as stream_router
 from .api.synthesize import router as synthesize_router
 from .api.system import router as system_router
 from .api.voices import router as voices_router
+from .api.khmer_library import router as khmer_library_router
+from .services.khmer_library import KhmerLibrary
 from .config import Settings, get_settings
 from .core.engine_manager import EngineManager
 from .core.exceptions import BackendError
@@ -293,6 +295,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     app.state.synth_service = synth_service
+    app.state.khmer_library = KhmerLibrary(voice_registry.uploads_dir, synth_service)
     app.state.gpu_gate = gpu_gate
     app.state.asr_service = asr_service
     app.state.translate_service = translate_service
@@ -328,6 +331,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health_router)
     app.include_router(engines_router)
     app.include_router(voices_router)
+    app.include_router(khmer_library_router)
     app.include_router(synthesize_router)
     app.include_router(download_router)
     app.include_router(cache_router)
